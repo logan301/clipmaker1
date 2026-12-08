@@ -1,0 +1,23 @@
+---
+name: clip
+description: Turn a Twitch or Kick VOD link into finished vertical TikTok clips. Use when the user pastes a VOD link, types /clip, or asks for clips of a stream.
+---
+Tool: `python3 /opt/clipmaker/clipvod.py` (cutting by /opt/clipmaker/ai-clipping-skill). Work in /home/user/clips/<vod id>.
+1. `clipvod.py scan <link> <dir>` in the background (about 5 min per hour of stream).
+2. Read work/transcript.txt and work/peaks.txt. Pick 5 to 8 moments, 20 to 50 s each, that stand alone with a setup and a
+   payoff: rage, rants, funny stories, clutch plays. Skip music, other creators' videos and anything that needs context.
+3. For each moment run `clipvod.py frame <dir> <time>` and look at the still. Full-screen webcam: "reframe": "face".
+   Gameplay with a webcam box: "reframe": "stack", "facecam": {"x","y","w","h"} and a "game" box around the action
+   (pixels of 1920x1080).
+4. Write picks.json: [{"id","start","end" (VOD times like 1:02:03.5),"hook" (3 to 7 words, true to the clip),"reframe",
+   "facecam","game","caption" (one line plus 3 to 5 hashtags),"rage"}].
+   "rage" ONLY when he is really mad and screaming (at a teammate, an enemy, the game), never just loud or hyped:
+   [[from, to], ...] VOD times, one span per rage, from his first scream to when he stops raging (2 to 12 s each).
+   Find them in work/screams.txt (loud AND far above his usual pitch, biggest first). Reject a line when the words
+   show music, a video or commentator he is watching, singing, or happy hype. Most clips get no rage at all.
+   During a span: red webcam, glowing eyes, laser beams toward the camera, punch-in on his loudest words, and his
+   voice pitched down, bass-heavy, distorted and louder. No sound effects. Rage clips keep wordless pauses (no tighten).
+   Optional "cut": [[from, to], ...] VOD times to drop inside a clip, e.g. while he is out of the webcam.
+5. `clipvod.py cut <dir> picks.json` in the background. Look at final/contact.jpg and fix bad crops, then send every
+   final/clip-*.mp4 to the user with SendUserFile, with the hooks and captions from final/captions.txt.
+A download refused by the network proxy names its host: ask the user to allow that host. Never post for the user.
