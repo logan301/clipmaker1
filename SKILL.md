@@ -20,4 +20,10 @@ Tool: `python3 /opt/clipmaker/clipvod.py` (cutting by /opt/clipmaker/ai-clipping
    Optional "cut": [[from, to], ...] VOD times to drop inside a clip, e.g. while he is out of the webcam.
 5. `clipvod.py cut <dir> picks.json` in the background. Look at final/contact.jpg and fix bad crops, then send every
    final/clip-*.mp4 to the user with SendUserFile, with the hooks and captions from final/captions.txt.
-A download refused by the network proxy names its host: ask the user to allow that host. Never post for the user.
+6. Post only after the user says "post". Buffer needs each video at a public link: copy the finals to clips/<vod id>-<id>-<slug>.mp4
+   in /home/user/clipmaker1 (branch claude/clipmaker), commit and push, then use
+   https://raw.githubusercontent.com/logan301/clipmaker1/refs/heads/claude/clipmaker/clips/<file>. With the Buffer tools
+   (list_channels for the IDs), create_post with mode addToQueue on every channel: TikTok text = caption with hashtags;
+   YouTube metadata.youtube = {type "short", title (hook + emoji + 2 or 3 hashtags incl. #shorts), categoryId "20"}.
+   Tell the user each post's time in America/Chicago.
+A download refused by the network proxy names its host: ask the user to allow that host.
