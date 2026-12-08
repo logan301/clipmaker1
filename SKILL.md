@@ -18,6 +18,8 @@ Tool: `python3 /opt/clipmaker/clipvod.py` (cutting by /opt/clipmaker/ai-clipping
    During a span: red webcam, glowing eyes, laser beams toward the camera, punch-in on his loudest words, and his
    voice pitched down, bass-heavy, distorted and louder. No sound effects. Rage clips keep wordless pauses (no tighten).
    Optional "cut": [[from, to], ...] VOD times to drop inside a clip, e.g. while he is out of the webcam.
+   "tighten": false for a clip whose payoff is wordless gameplay (a fight, a clutch): tightening drops every
+   stretch without words, so the play itself would be cut out.
 5. `clipvod.py cut <dir> picks.json` in the background. Look at final/contact.jpg and fix bad crops, then send every
    final/clip-*.mp4 to the user with SendUserFile, with the hooks and captions from final/captions.txt.
 6. Post only after the user says "post" (the scheduled new-VOD check is the exception: it posts on its own). Buffer needs each video at a public link: copy the finals to clips/<vod id>-<id>-<slug>.mp4
