@@ -6,14 +6,16 @@ Tool: `python3 /opt/clipmaker/clipvod.py` (cutting by /opt/clipmaker/ai-clipping
 1. `clipvod.py scan <link> <dir>` in the background (about 5 min per hour of stream).
 2. Read work/transcript.txt and work/peaks.txt. Pick 5 to 8 moments, 20 to 50 s each, that stand alone with a setup and a
    payoff: rage, rants, funny stories, clutch plays. Skip music, other creators' videos and anything that needs context.
+   End each clip 1 to 2 s after the payoff (his biggest reaction or the punchline): no calm talk or dead screen after it.
    Copy what works: if Buffer is connected, list_posts (includeMetrics) for the last 10 sent TikTok posts and favor
    moments and hook styles like the ones with the most views and the longest average watch time.
 3. For each moment run `clipvod.py frame <dir> <time>` and look at the still. Full-screen webcam: "reframe": "face".
    Gameplay with a webcam box: "reframe": "stack", "facecam": {"x","y","w","h"} and a "game" box around the action
    (pixels of 1920x1080).
-4. Write picks.json: [{"id","start","end" (VOD times like 1:02:03.5),"hook" (3 to 7 words, true to the clip),"reframe",
-   "facecam","game","caption" (one short line, no hashtags: name the streamer and the game in the words so
-   TikTok search finds it; only if a campaign requires a tag, add just that tag),"rage"}].
+4. Write picks.json: [{"id","start","end" (VOD times like 1:02:03.5),"hook" (3 to 7 words, true to the clip; tease the
+   payoff without giving it away, like "Watch what his team does in this 1v2", not "His teammates were demonic"),"reframe",
+   "facecam","game","caption" (one short line, no hashtags, ending in a question viewers will want to answer,
+   like "Was this his teammates' fault or his?"; name the streamer and the game in the words so TikTok search finds it; only if a campaign requires a tag, add just that tag),"rage"}].
    "rage" ONLY when he is really mad and screaming (at a teammate, an enemy, the game), never just loud or hyped:
    [[from, to], ...] VOD times, one span per rage, from his first scream to when he stops raging (2 to 12 s each).
    Find them in work/screams.txt (loud AND far above his usual pitch, biggest first). Reject a line when the words
