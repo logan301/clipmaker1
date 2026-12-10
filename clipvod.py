@@ -81,7 +81,7 @@ def cut(d, picks):
         c.update({k: p[k] for k in ("facecam", "game", "zoom", "focus_x", "tighten", "punch") if k in p})
         if p.get("cut"):  # dead stretches to drop, as VOD times [[from, to], ...]
             c["cut"] = [[secs(x) - a, secs(y) - a] for x, y in p["cut"]]
-        json.dump({"video": video, "style": {"accent": "#FFD43B", "uppercase": True, "hook": True}, "clips": [c]},
+        json.dump({"video": video, "style": {"accent": "#FFD43B", "uppercase": True, "hook": True, **p.get("style", {})}, "clips": [c]},
                   open(f"{w}/clips.json", "w"))
         maker, env = f"{SK}/make_clips.py", None
         if p.get("rage"):  # one fixed gain instead of loudnorm, which would turn the rage back down to talking level

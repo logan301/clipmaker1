@@ -25,6 +25,8 @@ Tool: `python3 /opt/clipmaker/clipvod.py` (cutting by /opt/clipmaker/ai-clipping
    During a span: red webcam, glowing eyes, laser beams toward the camera, punch-in on his loudest words, and his
    voice pitched down, bass-heavy, distorted and louder. No sound effects. Rage clips keep wordless pauses (no tighten).
    Optional "cut": [[from, to], ...] VOD times to drop inside a clip, e.g. while he is out of the webcam.
+   Optional "style": {"accent": "#hex" (caption highlight color), "uppercase": true/false, "caption_y": 1230 (pixels
+   from the top), "hook": false (no hook box)} to change one clip's look; zoom, punch and tighten also pass through.
    "tighten": false for a clip whose payoff is wordless gameplay (a fight, a clutch): tightening drops every
    stretch without words, so the play itself would be cut out.
 5. `clipvod.py cut <dir> picks.json` in the background. Look at final/contact.jpg and fix bad crops, then send every
