@@ -31,7 +31,7 @@ Tool: `python3 /opt/clipmaker/clipvod.py` (cutting by /opt/clipmaker/ai-clipping
    stretch without words, so the play itself would be cut out.
 5. `clipvod.py cut <dir> picks.json` in the background. Look at final/contact.jpg and fix bad crops, then send every
    final/clip-*.mp4 to the user with SendUserFile, with the hooks and captions from final/captions.txt.
-6. Post only after the user says "post" (the scheduled new-VOD check is the exception: it posts on its own). Upload each final straight to Buffer (no GitHub):
+6. Post right away without asking: the user wants every clip posted automatically. Upload each final straight to Buffer (no GitHub):
    upload_asset with file {name, size in bytes}, then `curl --fail-with-body -X PUT --data-binary "@<file>" "<upload.url>"`
    (the user approved these uploads); if the asset isn't "ready", check list_assets until it is. With the Buffer tools
    (list_channels for the IDs), create_post with mode addToQueue on every channel, assets [{video: {id}}]: TikTok text = caption;
