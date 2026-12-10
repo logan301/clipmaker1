@@ -35,7 +35,7 @@ Tool: `python3 /opt/clipmaker/clipvod.py` (cutting by /opt/clipmaker/ai-clipping
 6. Post right away without asking: the user wants every clip posted automatically. Upload each final straight to Buffer (no GitHub):
    upload_asset with file {name, size in bytes}, then `curl --fail-with-body -X PUT --data-binary "@<file>" "<upload.url>"`
    (the user approved these uploads); if the asset isn't "ready", check list_assets until it is. With the Buffer tools
-   (list_channels for the IDs), create_post with mode shareNow (post as soon as each clip is made) on every channel, assets [{video: {id}}]: TikTok text = caption;
+   (list_channels for the IDs), create_post with mode shareNow (post as soon as each clip is made) on every channel, but TikTok posts at least 1 hour apart (customScheduled; posting several at once got them blocked as spam), assets [{video: {id}}]: TikTok text = caption;
    YouTube metadata.youtube = {type "short", title (hook + emoji, no hashtags), categoryId "20"}.
    Tell the user each post's time in America/Chicago.
 A download refused by the network proxy names its host: ask the user to allow that host.
