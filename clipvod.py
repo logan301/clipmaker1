@@ -33,7 +33,7 @@ def scan(url, d):
     m = json.loads(sh(["yt-dlp", "-J", "--no-warnings", url]))
     json.dump({"url": url, "title": m.get("title"), "duration": m.get("duration")}, open(f"{d}/meta.json", "w"))
     audio = ytdlp(url, AUD, f"{d}/audio")
-    sh(["python3", f"{SK}/transcribe.py", audio, "--engine", "local", "--model", "base.en", "--out", f"{d}/work"])
+    sh(["python3", chunked_transcriber(), audio, "--engine", "local", "--model", "base.en", "--out", f"{d}/work"])
     with open(f"{d}/work/screams.txt", "w") as f:  # where he is really screaming, for the rage effect
         f.write(sh(["python3", f"{HERE}/ragefx.py", "screams", audio, "--transcript", f"{d}/work/transcript.json"]))
     print(f"{m.get('title')} -> {d}/work/transcript.txt, peaks.txt, screams.txt")
@@ -43,9 +43,33 @@ def frame(d, t):
     sh(["ffmpeg", "-v", "error", "-y", "-i", raw, "-frames:v", "1", f"{d}/frame-{s:.0f}.jpg"])
     os.remove(raw)
     print(f"{d}/frame-{s:.0f}.jpg")
+def chunked_transcriber():  # whisper on a whole 6 h stream needs ~14 GB and gets killed: feed it 30 min at a time
+    path, src = f"{SK}/transcribe_chunked.py", open(f"{SK}/transcribe.py").read()
+    a = src.find("    segments, info = model.transcribe(audio,")
+    b = src.find("    return words, f\"faster-whisper", a)
+    if a < 0 or b < 0:
+        sys.exit("transcribe.py changed: its local transcribe loop was not found")
+    loop = """    words, step = [], 1800 * 16000
+    for off in range(0, len(audio), step):
+        segments, info = model.transcribe(audio[off:off + step], word_timestamps=True, vad_filter=True)
+        for seg in segments:
+            for w in seg.words or []:
+                words.append({"w": w.word.strip(), "start": round(w.start + off / 16000, 3),
+                              "end": round(w.end + off / 16000, 3)})
+        print(f"  {min(1, (off + step) / len(audio)):.0%}", flush=True)
+"""
+    open(path, "w").write(src[:a] + loop + src[b:])
+    return path
+def maker():  # with "tighten": false keep the whole clip minus "cut" ranges; stock keeps only from first to last word
+    path, old = f"{SK}/make_clips_cv.py", "    if not any(not r for _, r in kept):\n        return [(a, b)]"
+    src = open(f"{SK}/make_clips.py").read()
+    if src.count(old) != 1:
+        sys.exit("make_clips.py changed: its keep_spans start was not found")
+    open(path, "w").write(src.replace(old, old.replace("if not any", "if not tighten or not any")))
+    return path
 def rage_maker():
     path, norm = f"{SK}/make_clips_rage.py", "loudnorm=I=-14:TP=-1:LRA=11"
-    src = open(f"{SK}/make_clips.py").read()
+    src = open(maker()).read()
     if src.count(norm) != 1:
         sys.exit("make_clips.py changed: its loudnorm step was not found")
     open(path, "w").write(src.replace(norm, f'" + os.environ.get("CLIP_AUDIO", "{norm}") + "'))
@@ -78,15 +102,15 @@ def cut(d, picks):
             video = "src-fx.mp4"
         c = {"id": i, "account": "TikTok", "start": s - a, "end": e - a, "hook": p["hook"], "reframe": p.get("reframe", "face"),
              "tighten": not p.get("rage"), "fillers": True, "snap": True, "punch": True}  # tighten would cut wordless screams
-        c.update({k: p[k] for k in ("facecam", "game", "zoom", "focus_x", "tighten", "punch") if k in p})
+        c.update({k: p[k] for k in ("facecam", "game", "zoom", "focus_x", "tighten", "punch", "snap") if k in p})
         if p.get("cut"):  # dead stretches to drop, as VOD times [[from, to], ...]
             c["cut"] = [[secs(x) - a, secs(y) - a] for x, y in p["cut"]]
         json.dump({"video": video, "style": {"accent": "#FFD43B", "uppercase": True, "hook": True, **p.get("style", {})}, "clips": [c]},
                   open(f"{w}/clips.json", "w"))
-        maker, env = f"{SK}/make_clips.py", None
+        mk, env = maker(), None
         if p.get("rage"):  # one fixed gain instead of loudnorm, which would turn the rage back down to talking level
-            maker, env = rage_maker(), {"CLIP_AUDIO": rage_gain(f"{w}/{video}", s - a, e - a)}
-        out = sh(["python3", maker, "clips.json", "--transcript", "work/transcript.json", "--out", "out"], cwd=w, env=env)
+            mk, env = rage_maker(), {"CLIP_AUDIO": rage_gain(f"{w}/{video}", s - a, e - a)}
+        out = sh(["python3", mk, "clips.json", "--transcript", "work/transcript.json", "--out", "out"], cwd=w, env=env)
         shutil.copy(f"{w}/out/clip-{i}.mp4", f"{fin}/clip-{i}.mp4")
         covers.append(f"{w}/out/clip-{i}-cover.jpg")
         notes.append(f"clip-{i}.mp4 [{p['start']}-{p['end']}] {p['hook']}\n  {p.get('caption', '')}\n")

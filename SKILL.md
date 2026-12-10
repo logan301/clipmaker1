@@ -28,7 +28,8 @@ Tool: `python3 /opt/clipmaker/clipvod.py` (cutting by /opt/clipmaker/ai-clipping
    Optional "style": {"accent": "#hex" (caption highlight color), "uppercase": true/false, "caption_y": 1230 (pixels
    from the top), "hook": false (no hook box)} to change one clip's look; zoom, punch and tighten also pass through.
    "tighten": false for a clip whose payoff is wordless gameplay (a fight, a clutch): tightening drops every
-   stretch without words, so the play itself would be cut out.
+   stretch without words, so the play itself would be cut out. With it the whole clip is kept (minus "cut" ranges):
+   use "cut" to drop slow stretches between kills, and "snap": false so start and end stay exactly where you set them.
 5. `clipvod.py cut <dir> picks.json` in the background. Look at final/contact.jpg and fix bad crops, then send every
    final/clip-*.mp4 to the user with SendUserFile, with the hooks and captions from final/captions.txt.
 6. Post right away without asking: the user wants every clip posted automatically. Upload each final straight to Buffer (no GitHub):
