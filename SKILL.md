@@ -6,6 +6,8 @@ Tool: `python3 /opt/clipmaker/clipvod.py` (cutting by /opt/clipmaker/ai-clipping
 1. `clipvod.py scan <link> <dir>` in the background (about 5 min per hour of stream).
 2. Read work/transcript.txt and work/peaks.txt. Pick 5 to 8 moments, 20 to 50 s each, that stand alone with a setup and a
    payoff: rage, rants, funny stories, clutch plays. Skip music, other creators' videos and anything that needs context.
+   Bar: only moments a stranger would send to a friend: a real laugh, a crazy clutch or multi-kill (1v3+, ace), a huge
+   meltdown, a wild story. Never a single routine kill or an ordinary round. Fewer clips beat weak clips.
    End each clip 1 to 2 s after the payoff (his biggest reaction or the punchline): no calm talk or dead screen after it.
    Copy what works: if Buffer is connected, list_posts (includeMetrics) for the last 10 sent TikTok posts and favor
    moments and hook styles like the ones with the most views and the longest average watch time.
