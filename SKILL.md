@@ -18,7 +18,7 @@ Tool: `python3 ~/.claude/skills/crew/crew.py` (`providers`, `models PROVIDER`, `
 5. **Not right? Prompt again in the same THREAD** with short, exact feedback: what is wrong, where, what it must be instead. Do not resend the context; the thread already has it. Repeat until it passes.
 6. **Same worker fails 3 rounds in a row:** start a new thread with a different model, and put what went wrong into the new prompt.
 7. **Fix it yourself only when that costs less than another round:** the fix is shorter than the feedback you would write (a typo, one wrong line, a missing import). Never rewrite a whole answer yourself.
-8. **Assemble** the passed results into files or the final answer yourself.
+8. **Assemble with shell commands:** send worker replies straight into files (`> file`, `cat a b > c`) and edit them in place. Never retype a worker's text yourself: writing is the expensive part of your usage, and retyping undoes the saving.
 
 ## Live board
 The user watches a live page: https://claude.ai/artifact/Pey4JZRhqwYqJ6X8df9VFs (artifact slug `b7761dc7-ba3a-4a16-b283-017ac192bd2e`, document `board/live`).
@@ -33,5 +33,6 @@ The user watches a live page: https://claude.ai/artifact/Pey4JZRhqwYqJ6X8df9VFs 
 - 402: that provider's free allowance is used up or needs a plan turned on; skip it.
 
 ## Rules
+- /crew saves usage only when workers write a lot of easy text. For a small task the planning, checking and board cost more than doing it yourself: then do it yourself and say so.
 - Free tiers may train on what they receive. Never send passwords, keys, personal details or anything the user marked private. If the task needs them, do that part yourself.
 - Finish with a short report: what you did yourself, which worker did which job, how many rounds each took, and anything of theirs you fixed.
