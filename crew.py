@@ -20,12 +20,8 @@ PROVIDERS = {
     "groq":        ("https://api.groq.com/openai/v1", "GROQ_API_KEY", "console.groq.com/keys"),
     "cerebras":    ("https://api.cerebras.ai/v1", "CEREBRAS_API_KEY", "cloud.cerebras.ai"),
     "openrouter":  ("https://openrouter.ai/api/v1", "OPENROUTER_API_KEY", "openrouter.ai/keys (free models end in :free)"),
-    "mistral":     ("https://api.mistral.ai/v1", "MISTRAL_API_KEY", "console.mistral.ai/api-keys"),
-    "github":      ("https://models.github.ai/inference", "GITHUB_MODELS_TOKEN", "github.com/settings/personal-access-tokens (models: read)"),
-    "huggingface": ("https://router.huggingface.co/v1", "HF_TOKEN", "huggingface.co/settings/tokens"),
     "nvidia":      ("https://integrate.api.nvidia.com/v1", "NVIDIA_API_KEY", "build.nvidia.com"),
 }
-MODELS_URL = {"github": "https://models.github.ai/catalog/models"}  # GitHub lists models outside its API base
 THREADS = Path.home() / ".crew"
 BOARD = THREADS / "board"  # one file per job, so workers running in parallel never overwrite each other
 
@@ -57,6 +53,8 @@ def call(provider, url, body=None):
         sys.exit(f"{provider} error {e.code}: {e.read().decode(errors='replace')[:500]}")
     except urllib.error.URLError as e:
         sys.exit(f"{provider} unreachable: {e.reason}")
+    except (ValueError, OSError) as e:  # a reply that is not JSON, or a timeout mid-reply
+        sys.exit(f"{provider} failed: {e!r}"[:300])
 
 
 def ask(target, thread, prompt):
@@ -68,10 +66,13 @@ def ask(target, thread, prompt):
          doing=msgs[0]["content"].strip().split("\n")[0][:100], note="")
     try:
         r = call(provider, PROVIDERS[provider][0] + "/chat/completions", {"model": model, "messages": msgs})
+        reply = r["choices"][0]["message"].get("content") or ""
+    except (KeyError, IndexError, TypeError):
+        mark(thread, status="error", note="reply had no answer in it")
+        sys.exit(f"{provider} reply had no answer in it: {str(r)[:300]}")
     except SystemExit as e:
-        mark(thread, status="error", note=str(e)[:120])
+        mark(thread, status="error", note=str(e)[:120])  # so the board never shows a dead job as working
         raise
-    reply = r["choices"][0]["message"].get("content") or ""
     msgs.append({"role": "assistant", "content": reply})
     THREADS.mkdir(exist_ok=True)
     f.write_text(json.dumps(msgs, indent=1))  # saved only after a reply, so a failed call leaves the thread as it was
@@ -85,7 +86,7 @@ if __name__ == "__main__":
         for name, (_, env, signup) in PROVIDERS.items():
             print(f"{name:12} key: {env:20} get one: {signup}")
     elif cmd == "models":
-        r = call(args[0], MODELS_URL.get(args[0], PROVIDERS[args[0]][0] + "/models"))
+        r = call(args[0], PROVIDERS[args[0]][0] + "/models")
         for m in r["data"] if isinstance(r, dict) else r:
             print(m["id"])
     elif cmd == "new":

@@ -9,6 +9,8 @@ class Fake(BaseHTTPRequestHandler):
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         seen.append(body)
+        if body["model"] == "garbage":  # a proxy or error page answering in plain text
+            self.send_response(200); self.end_headers(); self.wfile.write(b"OK"); return
         code, out = (429, {"error": "slow down"}) if body["model"] == "busy" else \
             (200, {"choices": [{"message": {"content": f"reply {len(body['messages'])}"}}]})
         self.send_response(code); self.end_headers(); self.wfile.write(json.dumps(out).encode())
@@ -38,4 +40,7 @@ crew_cmd("ok", "t1")
 assert json.loads(crew_cmd("board").stdout)["agents"][1]["status"] == "approved"
 crew_cmd("new", "next task")
 assert json.loads(crew_cmd("board").stdout) == {"task": "next task", "agents": []}
+r = run("ask", "fake/garbage", "t2", "hello")
+assert r.returncode != 0 and "failed" in r.stderr and "Traceback" not in r.stderr, r
+assert json.loads(crew_cmd("board").stdout)["agents"][0]["status"] == "error"  # board shows the failure
 print("ok")
