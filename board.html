@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crew board</title>
+<meta name="claude:search" content="A live board showing Claude and each free AI model working on a shared task. Claude leads in a green panel, a pink panel counts jobs by status, and every worker model gets a card with its job, its round and whether Claude approved it. Like a team status board or mission control for AI agents.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#000,#eef5f1);--em:#00a86b;--pink:light-dark(#ffd6e0,#4a2431);--line:light-dark(#000,#2f5141);--soft:light-dark(#46524c,#a4b9ae);--red:light-dark(#c62828,#ff7a70)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+p{margin:0}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 20px;padding:20px max(4vw,16px) 16px;border-bottom:3px solid var(--line)}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;font-weight:800;margin:0}
+#task{flex:1 1 240px;font-size:18px;font-weight:600}
+#live{color:var(--soft);font-size:14px}
+main{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);border-bottom:3px solid var(--line)}
+#lead{background:var(--em);color:#00140b;padding:24px max(4vw,16px);display:grid;gap:10px;align-content:center;min-height:200px}
+.tag{font-size:14px;font-weight:600}
+#doing{font-size:clamp(22px,3vw,30px);line-height:1.2;font-weight:800}
+#tally{background:var(--pink);border-left:3px solid var(--line);padding:24px max(4vw,16px);display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px;align-content:center}
+#tally b{display:block;font-size:44px;line-height:1;font-weight:800}
+#tally span{font-size:14px}
+#crew{padding:24px max(4vw,16px) 40px;display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.card{border:2px solid var(--line);padding:16px;display:grid;gap:6px;align-content:start}
+.who{font-size:24px;line-height:1.1;font-weight:800}
+.model,.meta{color:var(--soft);font-size:14px;overflow-wrap:anywhere}
+.job{font-size:16px}
+.pill{justify-self:start;font-size:14px;font-weight:600;padding:2px 10px;border:2px solid var(--line)}
+.pill.working{background:var(--em);color:#00140b;border-color:var(--em)}
+.pill.working::before,#lead[data-s=working] .tag::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;margin-right:6px;vertical-align:1px}
+.pill.check{background:var(--pink)}
+.pill.approved{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pill.error{color:var(--red);border-color:var(--red)}
+.empty{grid-column:1/-1;color:var(--soft);max-width:60ch}
+@media(max-width:700px){main{grid-template-columns:minmax(0,1fr)}#tally{border-left:0;border-top:3px solid var(--line)}}
+</style></head><body>
+<header><h1>Crew board</h1><p id="task">No task yet</p><p id="live">Connecting…</p></header>
+<main>
+<section id="lead" data-s="idle"><p class="tag" id="mestat">Claude · lead</p><p id="doing">Waiting for your next /crew task</p></section>
+<section id="tally" aria-label="Jobs by status">
+<p><b id="t-working">0</b><span>Working</span></p>
+<p><b id="t-check">0</b><span>Claude is checking</span></p>
+<p><b id="t-ok">0</b><span>Approved</span></p>
+<p><b id="t-err">0</b><span>Hit a problem</span></p>
+</section>
+</main>
+<section id="crew" aria-label="Worker models"></section>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const NAMES = {gemini:'Gemini',groq:'Groq',cerebras:'Cerebras',openrouter:'OpenRouter',mistral:'Mistral',github:'GitHub Models',huggingface:'Hugging Face',nvidia:'NVIDIA'};
+const LABEL = {working:'Working',check:'Claude is checking',approved:'Approved',error:'Hit a problem',done:'Done'};
+const ago = t => { if (!t) return ''; const s = Math.max(0, Math.round(Date.now()/1000 - t)); return s < 60 ? s + 's ago' : s < 3600 ? Math.round(s/60) + 'm ago' : Math.round(s/3600) + 'h ago'; };
+let data = null, liveText = 'Connecting…';
+
+function render() {
+  const agents = Array.isArray(data?.agents) ? data.agents : [];
+  const me = agents.find(a => a.job === 'claude');
+  const crew = agents.filter(a => a.job !== 'claude');
+  const newest = Math.max(0, ...agents.map(a => Number(a.at) || 0));
+  $('task').textContent = data?.task || 'No task yet';
+  $('live').textContent = liveText + (newest ? ' · last change ' + ago(newest) : '');
+  $('lead').dataset.s = me?.status || 'idle';
+  $('mestat').textContent = 'Claude · lead · ' + (me ? (LABEL[me.status] || me.status) : 'Idle');
+  $('doing').textContent = me?.doing || 'Waiting for your next /crew task';
+  const n = s => String(crew.filter(a => a.status === s).length);
+  $('t-working').textContent = n('working'); $('t-check').textContent = n('check');
+  $('t-ok').textContent = n('approved'); $('t-err').textContent = n('error');
+  $('crew').innerHTML = crew.length ? crew.map(a => {
+    const [p, ...m] = String(a.agent || '').split('/');
+    return `<article class="card"><div class="who">${esc(NAMES[p] || p)}</div><div class="model">${esc(m.join('/'))}</div>
+      <span class="pill ${esc(a.status)}">${esc(LABEL[a.status] || a.status)}</span><p class="job">${esc(a.doing)}</p>
+      <p class="meta">Round ${esc(a.round)}${a.note ? ' · ' + esc(a.note) : ''} · ${esc(ago(a.at))}</p></article>`;
+  }).join('') : '<p class="empty">No workers yet. Type /crew and a task in your Claude session, and every free model that gets a job shows up here.</p>';
+}
+render();
+const tick = setInterval(render, 15000); // keeps the "2m ago" times fresh
+
+(async () => {
+  const db = window.claude ? await claude.use('db') : null;
+  if (!db) { liveText = 'Live updates aren’t available in this view'; render(); return; }
+  const wait = setTimeout(() => { liveText = 'Can’t reach the board yet'; render(); }, 10000);
+  db.doc('board/live').onSnapshot(snap => {
+    if (!snap.metadata.fromCache) clearTimeout(wait);
+    data = snap.exists ? snap.data() : null;
+    liveText = snap.metadata.fromCache ? 'Saved copy' : 'Live';
+    render();
+  }, () => { clearTimeout(wait); liveText = 'Live updates stopped. Reopen the page'; render(); });
+})();
+}
+</script>
+</body></html>
